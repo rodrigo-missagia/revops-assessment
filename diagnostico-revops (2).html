@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico RevOps</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#B91C1C;--red-dark:#7F1D1D;--red-mid:#DC2626;--red-light:#FEE2E2;--red-soft:#FFF5F5;
+  --navy:#1E2330;--navy-mid:#2D3447;--navy-light:#3D4560;
+  --gray:#9CA3AF;--gray-light:#E5E7EB;--gray-soft:#F9FAFB;
+  --white:#FFFFFF;--text:#1E2330;--muted:#6B7280;--border:#E5E7EB;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Sora',sans-serif;background:#F0F2F5;color:var(--text);min-height:100vh;line-height:1.6}
+
+/* HEADER */
+.site-header{background:var(--navy);position:relative;overflow:hidden}
+.site-header::before{content:'';position:absolute;right:-80px;top:-80px;width:360px;height:360px;border-radius:50%;background:rgba(185,28,28,.12);pointer-events:none}
+.site-header::after{content:'';position:absolute;right:60px;bottom:-40px;width:180px;height:180px;border-radius:50%;background:rgba(185,28,28,.07);pointer-events:none}
+.header-inner{max-width:920px;margin:0 auto;padding:52px 32px 20px;position:relative;z-index:1}
+.header-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(185,28,28,.2);border:1px solid rgba(185,28,28,.4);color:#FCA5A5;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:5px 14px;border-radius:100px;margin-bottom:20px}
+.header-title{font-size:clamp(28px,4.5vw,46px);font-weight:700;color:var(--white);line-height:1.15;margin-bottom:14px}
+.header-title span{color:#DC2626}
+.header-sub{color:#8D94A8;font-size:15px;font-weight:300;max-width:540px;margin-bottom:36px}
+.header-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:36px}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#8D94A8;font-size:12px;padding:6px 14px;border-radius:100px}
+.pill-dot{width:6px;height:6px;border-radius:50%;background:#DC2626}
+.progress-wrap{max-width:920px;margin:0 auto;padding:0 32px 24px;position:relative;z-index:1}
+.progress-track{height:3px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:#DC2626;border-radius:4px;width:0%;transition:width .4s ease}
+.progress-info{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#6B7280}
+
+/* MAIN */
+.main{max-width:920px;margin:0 auto;padding:36px 32px 80px}
+
+/* TABS */
+.area-tabs{display:flex;gap:0;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:6px;margin-bottom:24px;box-shadow:0 2px 8px rgba(30,35,48,.08)}
+.area-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s;border:none;background:transparent;font-family:'Sora',sans-serif}
+.area-tab.active{background:var(--navy);color:var(--white);box-shadow:0 2px 8px rgba(30,35,48,.2)}
+.area-tab .tab-icon{font-size:16px}
+.area-tab .tab-check{width:18px;height:18px;border-radius:50%;background:#DC2626;color:white;font-size:10px;display:none;align-items:center;justify-content:center}
+.area-tab.done .tab-check{display:flex}
+
+/* PANELS */
+.section-panel{display:none}
+.section-panel.active{display:block}
+.section-card{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(30,35,48,.07);margin-bottom:16px}
+.dim-header{display:flex;align-items:center;gap:14px;padding:16px 24px;background:var(--gray-soft);border-bottom:1px solid var(--border)}
+.dim-tag{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:100px;background:var(--navy);color:var(--white)}
+.dim-desc{font-size:12px;color:var(--muted);margin-top:3px}
+.dim-icon{width:36px;height:36px;border-radius:8px;background:var(--red-light);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.dim-body{padding:20px 24px}
+
+/* QUESTION */
+.question{margin-bottom:22px}
+.question:last-child{margin-bottom:0}
+.q-label{font-size:13px;font-weight:500;color:var(--text);margin-bottom:12px;display:flex;gap:10px;align-items:flex-start;line-height:1.55}
+.q-num{width:20px;height:20px;border-radius:50%;background:var(--red-light);color:var(--red);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.scale-wrap{display:flex;gap:6px;flex-wrap:wrap}
+.scale-option{position:relative}
+.scale-option input[type=radio]{position:absolute;opacity:0;width:0;height:0}
+.scale-option label{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:72px;padding:10px 6px;border:1.5px solid var(--border);border-radius:8px;background:var(--white);transition:all .18s}
+.scale-option label .sn{font-size:22px;font-weight:700;color:var(--gray);line-height:1}
+.scale-option label .st{font-size:9px;text-align:center;color:var(--muted);line-height:1.3;font-weight:500}
+.scale-option input:checked+label{border-color:var(--red);background:var(--red-soft)}
+.scale-option input:checked+label .sn{color:var(--red)}
+.scale-option input:checked+label .st{color:var(--red)}
+.scale-option label:hover{border-color:var(--navy-light);background:#F8F9FB}
+
+/* NAV */
+.nav-wrap{display:flex;justify-content:space-between;align-items:center;margin-top:8px;margin-bottom:24px}
+.btn-nav{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border-radius:8px;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;border:1.5px solid var(--border);background:var(--white);color:var(--navy)}
+.btn-nav:hover{background:var(--gray-soft)}
+.btn-nav.primary{background:var(--navy);color:var(--white);border-color:var(--navy)}
+.btn-nav.primary:hover{background:var(--navy-mid)}
+.btn-nav:disabled{opacity:.35;cursor:not-allowed}
+
+/* SUBMIT */
+.submit-wrap{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:30px;text-align:center;box-shadow:0 2px 12px rgba(30,35,48,.07);margin-bottom:40px}
+.submit-note{font-size:13px;color:var(--muted);margin-bottom:18px}
+.btn-generate{display:inline-flex;align-items:center;gap:10px;background:var(--red);color:var(--white);border:none;border-radius:8px;padding:15px 40px;font-family:'Sora',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(185,28,28,.3);letter-spacing:.02em}
+.btn-generate:hover{background:var(--red-dark);transform:translateY(-2px);box-shadow:0 8px 24px rgba(185,28,28,.35)}
+.warn-msg{display:none;margin-top:14px;padding:10px 16px;background:var(--red-light);color:var(--red);border-radius:8px;font-size:13px}
+
+/* RESULTS */
+#results{display:none}
+.results-header{background:var(--navy);border-radius:10px;padding:36px 32px;color:var(--white);margin-bottom:24px;position:relative;overflow:hidden}
+.results-header::before{content:'';position:absolute;right:-60px;top:-60px;width:280px;height:280px;border-radius:50%;background:rgba(185,28,28,.15)}
+.results-eyebrow{font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#FCA5A5;margin-bottom:10px;position:relative}
+.results-title{font-size:26px;font-weight:700;margin-bottom:6px;position:relative}
+.results-sub{color:#8D94A8;font-size:14px;position:relative;margin-bottom:28px}
+.overall-row{display:flex;align-items:center;gap:24px;position:relative}
+.overall-circle{width:88px;height:88px;border-radius:50%;border:3px solid #DC2626;background:rgba(185,28,28,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+.overall-num{font-size:28px;font-weight:700;color:var(--white);line-height:1}
+.overall-of{font-size:11px;color:#8D94A8;margin-top:3px}
+.overall-text{font-size:14px;color:#8D94A8;line-height:1.7}
+.overall-lvl{font-weight:700;color:var(--white);display:block;margin-bottom:4px;font-size:15px}
+
+/* RADAR */
+.radar-section{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:32px;margin-bottom:24px;box-shadow:0 2px 12px rgba(30,35,48,.07)}
+.section-title-row{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.section-title{font-size:16px;font-weight:700;color:var(--navy)}
+.section-divider{flex:1;height:1px;background:var(--border)}
+.radar-layout{display:grid;grid-template-columns:1fr 220px;gap:32px;align-items:start}
+.radar-canvas-wrap{display:flex;justify-content:center}
+canvas#radarChart{max-width:340px;width:100%}
+.radar-legend{}
+.legend-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.legend-item:last-child{border-bottom:none;padding-bottom:0}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.legend-name{font-size:13px;font-weight:600;color:var(--navy)}
+.legend-score{font-size:12px;color:var(--muted);margin-top:2px}
+.legend-level{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+
+/* AREA SCORE CARDS */
+.area-scores-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.area-score-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;box-shadow:0 2px 12px rgba(30,35,48,.07)}
+.asc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.asc-icon{font-size:24px}
+.asc-num{font-size:28px;font-weight:700;color:var(--navy);line-height:1}
+.asc-of{font-size:11px;color:var(--muted);font-weight:400}
+.asc-name{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:10px}
+.asc-bar-track{height:5px;background:var(--gray-light);border-radius:5px;overflow:hidden;margin-bottom:8px}
+.asc-bar-fill{height:100%;border-radius:5px;transition:width .9s ease}
+.asc-level{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.dim-breakdown{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.dim-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.dim-row:last-child{margin-bottom:0}
+.dim-row-name{font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap;margin-right:6px}
+.dim-mini-bar{flex:1;margin:0 6px;height:3px;background:var(--gray-light);border-radius:3px;overflow:hidden}
+.dim-mini-fill{height:100%;border-radius:3px}
+.dim-row-score{font-size:11px;font-weight:700;color:var(--navy);white-space:nowrap}
+
+/* ACTION PLAN */
+.plan-area-block{background:var(--white);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;overflow:hidden;box-shadow:0 2px 12px rgba(30,35,48,.07)}
+.plan-area-header{display:flex;align-items:center;gap:14px;padding:18px 24px;background:var(--navy);color:var(--white)}
+.plan-area-icon{font-size:22px}
+.plan-area-info{flex:1}
+.plan-area-name{font-size:15px;font-weight:700}
+.plan-area-sub{font-size:12px;color:#8D94A8;margin-top:2px}
+.plan-lvl-badge{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 12px;border-radius:100px}
+.plan-actions{padding:20px 24px}
+.action-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--gray-light)}
+.action-item:last-child{border-bottom:none;padding-bottom:0}
+.action-left{display:flex;flex-direction:column;align-items:center;gap:6px}
+.action-prio-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.action-prio-line{width:1.5px;flex:1;background:var(--gray-light);min-height:20px}
+.action-content{flex:1}
+.action-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:5px}
+.action-desc{font-size:12px;color:var(--muted);line-height:1.6}
+.action-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.action-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:2px 8px;border-radius:100px}
+.action-dim{font-size:10px;color:var(--muted);background:var(--gray-soft);border:1px solid var(--border);padding:2px 8px;border-radius:100px;font-weight:500}
+
+/* COLORS */
+.c-critico{color:#DC2626}.c-atencao{color:#D97706}.c-bom{color:#059669}
+.bg-critico{background:#DC2626}.bg-atencao{background:#D97706}.bg-bom{background:#059669}
+.fill-critico{background:#DC2626}.fill-atencao{background:#D97706}.fill-bom{background:#059669}
+.badge-critico{background:#FEE2E2;color:#DC2626}.badge-atencao{background:#FEF3C7;color:#D97706}.badge-bom{background:#D1FAE5;color:#059669}
+.tag-alta{background:#FEE2E2;color:#DC2626}.tag-media{background:#FEF3C7;color:#D97706}.tag-baixa{background:#D1FAE5;color:#059669}
+.dot-alta{background:#DC2626}.dot-media{background:#D97706}.dot-baixa{background:#059669}
+
+.btn-restart{display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:12px 28px;background:transparent;border:1.5px solid var(--navy);border-radius:8px;color:var(--navy);font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-restart:hover{background:var(--navy);color:var(--white)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .4s ease both}
+
+@media(max-width:640px){
+  .header-inner,.progress-wrap,.main{padding-left:16px;padding-right:16px}
+  .area-tab .tab-label{display:none}
+  .radar-layout{grid-template-columns:1fr}
+  .area-scores-row{grid-template-columns:1fr}
+  .scale-option label{min-width:58px}
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-badge">Diagnóstico RevOps</div>
+    <h1 class="header-title">Maturidade da sua<br><span>Operação de Receita</span></h1>
+    <p class="header-sub">Avalie Marketing, Vendas e Sucesso do Cliente sob as dimensões de Estratégia, Processo, Dados e Tecnologia — e receba um plano de ação com gráfico de radar.</p>
+    <div class="header-pills">
+      <div class="pill"><span class="pill-dot"></span>3 áreas</div>
+      <div class="pill"><span class="pill-dot"></span>Processo · Dados · Tecnologia em cada área</div>
+      <div class="pill"><span class="pill-dot"></span>Gráfico radar automático</div>
+    </div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-info">
+      <span id="progressText">0 respostas preenchidas</span>
+      <span id="progressPct">0%</span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+<div class="area-tabs" id="areaTabs">
+  <button class="area-tab active" onclick="switchTab(0)" id="tab0">
+    <span class="tab-icon">📣</span><span class="tab-label">Marketing</span><span class="tab-check">✓</span>
+  </button>
+  <button class="area-tab" onclick="switchTab(1)" id="tab1">
+    <span class="tab-icon">💼</span><span class="tab-label">Vendas</span><span class="tab-check">✓</span>
+  </button>
+  <button class="area-tab" onclick="switchTab(2)" id="tab2">
+    <span class="tab-icon">🤝</span><span class="tab-label">Sucesso do Cliente</span><span class="tab-check">✓</span>
+  </button>
+</div>
+
+<div id="panelsContainer"></div>
+
+<div class="nav-wrap">
+  <button class="btn-nav" id="btnPrev" onclick="prevTab()" disabled>← Anterior</button>
+  <span id="navInfo" style="font-size:12px;color:var(--muted)">Área 1 de 3</span>
+  <button class="btn-nav primary" id="btnNext" onclick="nextTab()">Próxima Área →</button>
+</div>
+
+<div class="submit-wrap" id="submitWrap" style="display:none">
+  <p class="submit-note">Todas as áreas preenchidas. Clique para gerar o diagnóstico completo com gráfico de radar e plano de ação.</p>
+  <button class="btn-generate" onclick="generateDiagnosis()">⚡&nbsp; Gerar Diagnóstico RevOps</button>
+  <div class="warn-msg" id="warnMsg">⚠️ Responda todas as perguntas antes de gerar o diagnóstico.</div>
+</div>
+
+<div id="results">
+  <div class="results-header anim">
+    <div class="results-eyebrow">Relatório · RevOps Diagnóstico</div>
+    <div class="results-title">Seu Mapa de Maturidade</div>
+    <div class="results-sub">Análise gerada com base nas suas respostas por área e dimensão.</div>
+    <div class="overall-row">
+      <div class="overall-circle">
+        <div class="overall-num" id="overallNum">—</div>
+        <div class="overall-of">/ 5.0</div>
+      </div>
+      <div class="overall-text">
+        <span class="overall-lvl" id="overallLvl">—</span>
+        <span id="overallSummary">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="area-scores-row" id="areaScoresRow"></div>
+
+  <div class="radar-section anim">
+    <div class="section-title-row">
+      <div class="section-title">Gráfico de Radar — Maturidade por Área</div>
+      <div class="section-divider"></div>
+    </div>
+    <div class="radar-layout">
+      <div class="radar-canvas-wrap">
+        <canvas id="radarChart" width="340" height="340"></canvas>
+      </div>
+      <div class="radar-legend" id="radarLegend"></div>
+    </div>
+  </div>
+
+  <div class="section-title-row anim">
+    <div class="section-title">Plano de Ação Prioritário</div>
+    <div class="section-divider"></div>
+  </div>
+  <div id="actionPlan"></div>
+
+  <div style="text-align:center">
+    <button class="btn-restart" onclick="restartForm()">↩ Refazer Diagnóstico</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   DATA — 3 áreas, cada uma com 4 dimensões × 2 perguntas
+══════════════════════════════════════════════════════════ */
+const AREAS = [
+  {
+    id:'marketing', nome:'Marketing', icone:'📣',
+    dimensoes:[
+      {
+        id:'mkt_estrategia', nome:'Estratégia & Demanda', icon:'🎯',
+        desc:'ICP, canais de aquisição e alinhamento com vendas',
+        perguntas:[
+          {id:'mkt_e1', texto:'Temos o ICP (Perfil de Cliente Ideal) documentado e ele guia ativamente a geração de leads e segmentação de campanhas.'},
+          {id:'mkt_e2', texto:'Existe SLA formal entre marketing e vendas sobre volume, qualidade e tempo de resposta a leads qualificados.'},
+        ]
+      },
+      {
+        id:'mkt_processo', nome:'Processo', icon:'⚙️',
+        desc:'Funil, qualificação e nutrição de leads',
+        perguntas:[
+          {id:'mkt_p1', texto:'O processo de geração, qualificação e passagem de leads está documentado e seguido de forma consistente pela equipe.'},
+          {id:'mkt_p2', texto:'Temos jornadas de nutrição estruturadas para diferentes estágios do funil, com critérios claros de MQL e SQL.'},
+        ]
+      },
+      {
+        id:'mkt_dados', nome:'Dados & Métricas', icon:'📊',
+        desc:'CAC, CPL, atribuição e decisão baseada em dados',
+        perguntas:[
+          {id:'mkt_d1', texto:'Acompanhamos regularmente métricas de marketing (CAC, CPL, taxa de conversão por canal) e usamos esses dados para decisões de investimento.'},
+          {id:'mkt_d2', texto:'Temos modelo de atribuição de receita que identifica quais canais e campanhas geram clientes com maior LTV.'},
+        ]
+      },
+      {
+        id:'mkt_tech', nome:'Tecnologia', icon:'🖥️',
+        desc:'Automação, ferramentas e integração com vendas',
+        perguntas:[
+          {id:'mkt_t1', texto:'Utilizamos ferramentas de automação de marketing integradas ao CRM de vendas, com dados fluindo sem necessidade de inserção manual.'},
+          {id:'mkt_t2', texto:'A equipe de marketing utiliza plenamente as ferramentas disponíveis e avalia periodicamente o stack para identificar lacunas ou redundâncias.'},
+        ]
+      },
+    ]
+  },
+  {
+    id:'vendas', nome:'Vendas', icone:'💼',
+    dimensoes:[
+      {
+        id:'vnd_estrutura', nome:'Estrutura Comercial', icon:'🏗️',
+        desc:'Especialização do time, papéis e metodologia',
+        perguntas:[
+          {id:'vnd_e1', texto:'Os papéis do time comercial são especializados (SDR para prospecção, AE para fechamento) com metas e responsabilidades claras para cada função.'},
+          {id:'vnd_e2', texto:'Utilizamos uma metodologia de vendas estruturada (SPIN, MEDDIC, Challenger etc.) que guia ativamente as interações com potenciais clientes.'},
+        ]
+      },
+      {
+        id:'vnd_processo', nome:'Processo', icon:'⚙️',
+        desc:'Funil, cadências e previsibilidade de pipeline',
+        perguntas:[
+          {id:'vnd_p1', texto:'O processo de vendas está documentado com critérios claros de entrada e saída em cada etapa do funil, e é seguido consistentemente pela equipe.'},
+          {id:'vnd_p2', texto:'Temos cadências de prospecção estruturadas e executamos revisões semanais de pipeline com forecast confiável.'},
+        ]
+      },
+      {
+        id:'vnd_dados', nome:'Dados & Métricas', icon:'📊',
+        desc:'Taxa de conversão, ciclo de vendas e análise de perdas',
+        perguntas:[
+          {id:'vnd_d1', texto:'Analisamos regularmente taxa de conversão por etapa, duração do ciclo de vendas e principais motivos de perda de oportunidades.'},
+          {id:'vnd_d2', texto:'O forecast de vendas é confiável (desvio inferior a 15% do realizado) e usado pela liderança para tomada de decisão estratégica.'},
+        ]
+      },
+      {
+        id:'vnd_tech', nome:'Tecnologia', icon:'🖥️',
+        desc:'CRM, integrações e ferramentas de produtividade comercial',
+        perguntas:[
+          {id:'vnd_t1', texto:'O CRM é utilizado ativamente por todo o time de vendas, com dados de pipeline atualizados e confiáveis para análise.'},
+          {id:'vnd_t2', texto:'As ferramentas de vendas (CRM, cadência, inteligência de receita) estão integradas e o time foi adequadamente treinado para usá-las.'},
+        ]
+      },
+    ]
+  },
+  {
+    id:'cs', nome:'Sucesso do Cliente', icone:'🤝',
+    dimensoes:[
+      {
+        id:'cs_retencao', nome:'Retenção & Expansão', icon:'📈',
+        desc:'Onboarding, churn, upsell e NRR',
+        perguntas:[
+          {id:'cs_e1', texto:'O processo de onboarding de clientes é documentado, executado consistentemente e monitorado por marcos claros de sucesso nos primeiros 90 dias.'},
+          {id:'cs_e2', texto:'Temos estratégia ativa de expansão de receita (upsell/cross-sell) com metas de NRR e playbooks de abordagem definidos.'},
+        ]
+      },
+      {
+        id:'cs_processo', nome:'Processo', icon:'⚙️',
+        desc:'Handoff, QBRs, saúde do cliente e escalada',
+        perguntas:[
+          {id:'cs_p1', texto:'Existe handoff formal e estruturado de vendas para CS com informações completas sobre expectativas, desafios e decisores de cada cliente.'},
+          {id:'cs_p2', texto:'Realizamos reuniões periódicas de sucesso com clientes (QBRs ou revisões mensais) de forma sistemática e com agenda padronizada.'},
+        ]
+      },
+      {
+        id:'cs_dados', nome:'Dados & Métricas', icon:'📊',
+        desc:'Churn, NPS, health score e análise de coorte',
+        perguntas:[
+          {id:'cs_d1', texto:'Monitoramos métricas de saúde do cliente (health score, churn, NPS) de forma proativa e agimos com antecedência sobre sinais de risco.'},
+          {id:'cs_d2', texto:'Realizamos análise de cohort e acompanhamos LTV e NRR para entender retenção real e identificar padrões de expansão.'},
+        ]
+      },
+      {
+        id:'cs_tech', nome:'Tecnologia', icon:'🖥️',
+        desc:'Plataforma de CS, automações e integração com CRM',
+        perguntas:[
+          {id:'cs_t1', texto:'Utilizamos plataforma ou ferramentas de CS integradas ao CRM, permitindo visibilidade completa da jornada pós-venda do cliente.'},
+          {id:'cs_t2', texto:'Automatizamos partes do ciclo de saúde do cliente (check-ins, alertas de risco, comunicações proativas) para escalar o CS com eficiência.'},
+        ]
+      },
+    ]
+  }
+];
+
+const SCALE={1:'Muito imaturo',2:'Inicial',3:'Intermediário',4:'Avançado',5:'Otimizado'};
+
+const RECS={
+  marketing:{
+    critico:[
+      {titulo:'Definir e documentar o ICP com o time de vendas',descricao:'Reúna marketing e vendas para mapear o Perfil de Cliente Ideal: setor, tamanho, cargo decisor, dores e gatilhos de compra. Sem ICP claro, marketing gera volume sem qualidade e vendas perde tempo.',prioridade:'Alta',dim:'Estratégia'},
+      {titulo:'Criar SLA formal entre marketing e vendas',descricao:'Estabeleça acordo com: volume de MQLs por mês, critérios de qualificação e tempo máximo de retorno de vendas para leads. Meça o cumprimento mensalmente.',prioridade:'Alta',dim:'Processo'},
+      {titulo:'Implementar rastreamento de origem e CAC por canal',descricao:'Antes de escalar qualquer canal, garanta visibilidade de onde vieram os clientes e o custo de aquisição. Use UTMs, CRM e planilha como ponto de partida.',prioridade:'Alta',dim:'Dados'},
+      {titulo:'Conectar ferramenta de marketing ao CRM de vendas',descricao:'Integre ao menos o formulário de captura de leads ao CRM para eliminar inserção manual. É o passo mínimo de tecnologia para garantir rastreabilidade do funil.',prioridade:'Alta',dim:'Tecnologia'},
+    ],
+    atencao:[
+      {titulo:'Revisar critérios de MQL com base em dados de conversão',descricao:'Analise os leads dos últimos 90 dias: quais características dos MQLs geraram mais fechamentos? Refine os critérios de qualificação com base em dados reais.',prioridade:'Alta',dim:'Processo'},
+      {titulo:'Estruturar jornadas de nutrição por estágio do funil',descricao:'Crie sequências diferenciadas para leads no topo, meio e fundo. Leads frios precisam de conteúdo educativo; leads quentes precisam de prova social e ofertas diretas.',prioridade:'Média',dim:'Processo'},
+      {titulo:'Implementar modelo de atribuição de receita básico',descricao:'Adote primeiro toque ou último toque como ponto de partida. O objetivo é entender quais canais iniciam e quais convertem — dados imperfeitos são melhores que nenhum dado.',prioridade:'Média',dim:'Dados'},
+    ],
+    bom:[
+      {titulo:'Evoluir para Account-Based Marketing (ABM)',descricao:'Com geração de demanda madura, personalize campanhas para contas-alvo de alto valor. Alinhe com vendas a lista de contas prioritárias e crie touchpoints customizados.',prioridade:'Média',dim:'Estratégia'},
+      {titulo:'Testar e escalar novos canais com disciplina de ROI',descricao:'Aloque 20% do budget para experimentos em novos canais com metas claras de CAC-alvo. Escale apenas o que demonstrar retorno superior à média atual.',prioridade:'Baixa',dim:'Dados'},
+    ]
+  },
+  vendas:{
+    critico:[
+      {titulo:'Documentar o processo de vendas com critérios de avanço de etapa',descricao:'Mapeie cada etapa do funil e defina o que precisa acontecer para um lead avançar. Sem critérios claros, cada vendedor opera de forma diferente e o forecast é impossível.',prioridade:'Alta',dim:'Processo'},
+      {titulo:'Implementar e adotar o CRM como fonte única da verdade',descricao:'Faça limpeza dos dados, defina campos obrigatórios mínimos e crie ritual semanal de atualização. CRM desatualizado é pior que nenhum CRM — destrói a confiança nos dados.',prioridade:'Alta',dim:'Tecnologia'},
+      {titulo:'Separar responsabilidades de prospecção e fechamento',descricao:'Mesmo com equipe pequena, defina quem prospecta (SDR) e quem fecha (AE). A especialização aumenta produtividade individual e cria clareza de carreira.',prioridade:'Alta',dim:'Estrutura'},
+      {titulo:'Começar a analisar motivos de perda mensalmente',descricao:'Categorize as oportunidades perdidas por motivo (preço, concorrência, timing, fit) e revise mensalmente. Os top 3 motivos revelam onde o processo ou o discurso falha.',prioridade:'Alta',dim:'Dados'},
+    ],
+    atencao:[
+      {titulo:'Adotar e institucionalizar uma metodologia de vendas',descricao:'Escolha uma metodologia adequada ao ciclo de vendas (SPIN para consultivas, MEDDIC para enterprise) e treine o time. Acompanhe adoção nas revisões semanais de pipeline.',prioridade:'Alta',dim:'Estrutura'},
+      {titulo:'Implementar revisão semanal de pipeline estruturada',descricao:'Crie ritual de 30 min com o time para revisar oportunidades por etapa. Defina probabilidade por estágio e use para construir forecast confiável.',prioridade:'Média',dim:'Processo'},
+      {titulo:'Analisar e reduzir o ciclo médio de vendas',descricao:'Calcule o tempo médio em cada etapa do funil. Identifique onde as oportunidades ficam paradas e crie playbooks para acelerar esses momentos específicos.',prioridade:'Média',dim:'Dados'},
+    ],
+    bom:[
+      {titulo:'Implementar programa de Sales Enablement',descricao:'Crie biblioteca de battle cards, cases de sucesso e scripts para situações específicas. Sessões mensais de treinamento mantêm o time performando no nível máximo.',prioridade:'Média',dim:'Processo'},
+      {titulo:'Explorar Revenue Intelligence para coaching de vendas',descricao:'Ferramentas como Gong ou Chorus analisam gravações de chamadas e identificam padrões de sucesso e falha. É o próximo nível de gestão de performance comercial.',prioridade:'Baixa',dim:'Tecnologia'},
+    ]
+  },
+  cs:{
+    critico:[
+      {titulo:'Criar e documentar processo de onboarding estruturado',descricao:'Defina os marcos dos primeiros 30-60-90 dias de cada cliente. Quais entregas, reuniões e métricas definem um onboarding bem-sucedido? Documente e execute de forma consistente.',prioridade:'Alta',dim:'Processo'},
+      {titulo:'Implementar handoff formal de vendas para CS',descricao:'Crie documento de passagem obrigatório com: expectativas do cliente, desafios identificados, decisores envolvidos e próximos passos acordados. Elimine a perda de contexto na transição.',prioridade:'Alta',dim:'Processo'},
+      {titulo:'Medir churn mensal e NPS sistematicamente',descricao:'Sem essas métricas básicas você não sabe o tamanho do problema de retenção. Implemente coleta de NPS trimestral e cálculo de churn mensal antes de qualquer outra iniciativa.',prioridade:'Alta',dim:'Dados'},
+      {titulo:'Identificar sinais de risco de churn e criar alertas',descricao:'Mapeie os 3 comportamentos que precedem cancelamentos (baixo uso, falta de resposta, reclamações recorrentes). Crie processo para agir preventivamente quando esses sinais aparecem.',prioridade:'Alta',dim:'Dados'},
+    ],
+    atencao:[
+      {titulo:'Implementar QBRs com clientes estratégicos',descricao:'Agende revisões trimestrais com clientes de maior valor. Use template padronizado que mostre resultados alcançados, próximos objetivos e oportunidades de expansão.',prioridade:'Alta',dim:'Processo'},
+      {titulo:'Desenvolver estratégia de expansão de receita na base',descricao:'Mapeie oportunidades de upsell e cross-sell e defina metas de NRR. Clientes existentes custam até 7x menos para gerar receita do que novos clientes.',prioridade:'Alta',dim:'Retenção'},
+      {titulo:'Construir health score básico por cliente',descricao:'Crie pontuação simples de saúde considerando engajamento com o produto, frequência de contato, cumprimento de marcos e NPS. Use para priorizar esforço do time de CS.',prioridade:'Média',dim:'Dados'},
+    ],
+    bom:[
+      {titulo:'Automatizar ciclo de saúde e comunicações proativas',descricao:'Com processos maduros, automatize check-ins, alertas de risco e comunicações de marco. Isso permite escalar o CS sem crescimento proporcional de headcount.',prioridade:'Média',dim:'Tecnologia'},
+      {titulo:'Construir programa de advocacy e referências',descricao:'Transforme clientes de alto NPS em promotores ativos. Crie programa formal de indicações e cases de sucesso. Clientes satisfeitos são o canal de aquisição mais barato e confiável.',prioridade:'Baixa',dim:'Retenção'},
+    ]
+  }
+};
+
+/* ─── STATE ──────────────────────────────────────────────── */
+let currentTab=0;
+const totalQ=AREAS.reduce((a,area)=>a+area.dimensoes.reduce((b,d)=>b+d.perguntas.length,0),0);
+
+/* ─── RENDER ─────────────────────────────────────────────── */
+function renderForm(){
+  const container=document.getElementById('panelsContainer');
+  let html='';
+  AREAS.forEach((area,ai)=>{
+    html+=`<div class="section-panel ${ai===0?'active':''}" id="panel${ai}">`;
+    area.dimensoes.forEach(dim=>{
+      html+=`
+        <div class="section-card">
+          <div class="dim-header">
+            <div class="dim-icon">${dim.icon}</div>
+            <div>
+              <span class="dim-tag">${dim.nome}</span>
+              <div class="dim-desc">${dim.desc}</div>
+            </div>
+          </div>
+          <div class="dim-body">
+      `;
+      dim.perguntas.forEach((p,pi)=>{
+        html+=`
+          <div class="question">
+            <div class="q-label"><span class="q-num">${pi+1}</span><span>${p.texto}</span></div>
+            <div class="scale-wrap">
+        `;
+        for(let v=1;v<=5;v++){
+          html+=`
+            <div class="scale-option">
+              <input type="radio" name="${p.id}" id="${p.id}_${v}" value="${v}" onchange="onAnswer()">
+              <label for="${p.id}_${v}"><span class="sn">${v}</span><span class="st">${SCALE[v]}</span></label>
+            </div>
+          `;
+        }
+        html+=`</div></div>`;
+      });
+      html+=`</div></div>`;
+    });
+    html+=`</div>`;
+  });
+  container.innerHTML=html;
+}
+
+function switchTab(idx){
+  document.querySelectorAll('.section-panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  document.querySelectorAll('.area-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  currentTab=idx;
+  updateNav();
+}
+function nextTab(){if(currentTab<AREAS.length-1)switchTab(currentTab+1);}
+function prevTab(){if(currentTab>0)switchTab(currentTab-1);}
+
+function updateNav(){
+  document.getElementById('btnPrev').disabled=currentTab===0;
+  const isLast=currentTab===AREAS.length-1;
+  document.getElementById('btnNext').style.display=isLast?'none':'inline-flex';
+  document.getElementById('navInfo').textContent=`Área ${currentTab+1} de ${AREAS.length}`;
+  document.getElementById('submitWrap').style.display=isLast?'block':'none';
+}
+
+function onAnswer(){
+  let answered=0;
+  AREAS.forEach((area,ai)=>{
+    let done=true;
+    area.dimensoes.forEach(dim=>{
+      dim.perguntas.forEach(p=>{
+        if(getVal(p.id)!==null)answered++;
+        else done=false;
+      });
+    });
+    if(done)document.getElementById('tab'+ai).classList.add('done');
+  });
+  const pct=Math.round((answered/totalQ)*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressText').textContent=answered+' de '+totalQ+' respondidas';
+  document.getElementById('progressPct').textContent=pct+'%';
+  updateNav();
+}
+
+function getVal(name){
+  const el=document.querySelector(`input[name="${name}"]:checked`);
+  return el?parseInt(el.value):null;
+}
+function dimAvg(dim){
+  let s=0;dim.perguntas.forEach(p=>s+=(getVal(p.id)||0));
+  return s/dim.perguntas.length;
+}
+function areaAvg(area){
+  let s=0;area.dimensoes.forEach(d=>s+=dimAvg(d));
+  return s/area.dimensoes.length;
+}
+function classify(score){
+  if(score<=2.0)return{label:'Crítico',cls:'critico'};
+  if(score<=3.5)return{label:'Atenção',cls:'atencao'};
+  return{label:'Bom',cls:'bom'};
+}
+
+/* ─── GENERATE ───────────────────────────────────────────── */
+function generateDiagnosis(){
+  let ok=true;
+  AREAS.forEach(area=>area.dimensoes.forEach(dim=>dim.perguntas.forEach(p=>{if(getVal(p.id)===null)ok=false;})));
+  if(!ok){document.getElementById('warnMsg').style.display='block';return;}
+  document.getElementById('warnMsg').style.display='none';
+
+  const areaResults=AREAS.map(area=>{
+    const avg=areaAvg(area);
+    const dimResults=area.dimensoes.map(dim=>({...dim,avg:dimAvg(dim),...classify(dimAvg(dim))}));
+    return{...area,avg,dimResults,...classify(avg)};
+  });
+  const overall=areaResults.reduce((a,r)=>a+r.avg,0)/areaResults.length;
+  const ovCls=classify(overall);
+
+  document.getElementById('overallNum').textContent=overall.toFixed(1);
+  document.getElementById('overallLvl').textContent='Nível Geral: '+ovCls.label;
+  document.getElementById('overallSummary').textContent=buildSummary(overall,ovCls.cls,areaResults);
+
+  renderAreaCards(areaResults);
+  renderRadar(areaResults);
+  renderPlan(areaResults);
+
+  document.getElementById('results').style.display='block';
+  setTimeout(()=>document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function buildSummary(avg,cls,results){
+  const criticas=results.filter(r=>r.cls==='critico').map(r=>r.nome);
+  const boas=results.filter(r=>r.cls==='bom').map(r=>r.nome);
+  if(cls==='critico')return`Sua operação de receita tem lacunas estruturais que impactam diretamente a geração e previsibilidade de receita. Áreas críticas: ${criticas.join(', ')}. Ação imediata necessária.`;
+  if(cls==='atencao'){
+    const extra=criticas.length?` Atenção especial para: ${criticas.join(', ')}.`:'';
+    return`Você tem fundações razoáveis, mas há espaço relevante de melhoria.${extra}${boas.length?` Destaques: ${boas.join(', ')}.`:''}`;
+  }
+  return`Operação de receita em bom nível de maturidade.${boas.length?` Destaques: ${boas.join(', ')}.`:''} Foco agora em otimização e escalabilidade.`;
+}
+
+function renderAreaCards(results){
+  let html='';
+  results.forEach((r,i)=>{
+    const pct=(r.avg/5)*100;
+    html+=`
+      <div class="area-score-card anim" style="animation-delay:${i*0.08}s">
+        <div class="asc-top">
+          <div class="asc-icon">${r.icone}</div>
+          <div><span class="asc-num">${r.avg.toFixed(1)}</span><span class="asc-of">/5</span></div>
+        </div>
+        <div class="asc-name">${r.nome}</div>
+        <div class="asc-bar-track"><div class="asc-bar-fill fill-${r.cls}" style="width:${pct}%"></div></div>
+        <div class="asc-level c-${r.cls}">${r.label}</div>
+        <div class="dim-breakdown">
+    `;
+    r.dimResults.forEach(d=>{
+      const dpct=(d.avg/5)*100;
+      html+=`
+        <div class="dim-row">
+          <span class="dim-row-name">${d.nome}</span>
+          <div class="dim-mini-bar"><div class="dim-mini-fill fill-${d.cls}" style="width:${dpct}%"></div></div>
+          <span class="dim-row-score">${d.avg.toFixed(1)}</span>
+        </div>
+      `;
+    });
+    html+=`</div></div>`;
+  });
+  document.getElementById('areaScoresRow').innerHTML=html;
+}
+
+/* ─── RADAR CHART ────────────────────────────────────────── */
+function renderRadar(results){
+  const canvas=document.getElementById('radarChart');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const cx=W/2,cy=H/2;
+  const R=Math.min(W,H)*0.33;
+
+  ctx.clearRect(0,0,W,H);
+
+  /* Collect all axes: we use the 4 dimensoes of each area
+     as sub-axes, but for the main radar we use the 3 areas.
+     For a richer radar we show each dimensão as a spoke. */
+  const labels=results.map(r=>r.nome);
+  const values=results.map(r=>r.avg);
+  const n=labels.length;
+  const step=(Math.PI*2)/n;
+  const start=-Math.PI/2;
+
+  // Grid
+  [1,2,3,4,5].forEach(lv=>{
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const a=start+i*step,r=(lv/5)*R;
+      const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle=lv===5?'#D1D5DB':'#EBEBEB';
+    ctx.lineWidth=lv===5?1.5:1;
+    ctx.stroke();
+    // grid label
+    ctx.fillStyle='#9CA3AF';ctx.font='9px Sora,sans-serif';ctx.textAlign='center';
+    ctx.fillText(String(lv),cx+3,cy-(lv/5)*R-4);
+  });
+
+  // Spokes
+  for(let i=0;i<n;i++){
+    const a=start+i*step;
+    ctx.beginPath();ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);
+    ctx.strokeStyle='#E5E7EB';ctx.lineWidth=1;ctx.stroke();
+  }
+
+  // Highlight worst area with fill shade
+  const minIdx=values.indexOf(Math.min(...values));
+
+  // Main data fill
+  ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const a=start+i*step,r=(values[i]/5)*R;
+    const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(185,28,28,0.13)';ctx.fill();
+  ctx.strokeStyle='#B91C1C';ctx.lineWidth=2.5;ctx.stroke();
+
+  // Dot colors: worst = red, others = navy shades
+  const dotColors=results.map((_,i)=>i===minIdx?'#B91C1C':'#1E2330');
+
+  // Points
+  for(let i=0;i<n;i++){
+    const a=start+i*step,r=(values[i]/5)*R;
+    const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);
+    ctx.fillStyle=dotColors[i];ctx.fill();
+    ctx.strokeStyle='#FFFFFF';ctx.lineWidth=2.5;ctx.stroke();
+  }
+
+  // Labels with score
+  const labelR=R+36;
+  for(let i=0;i<n;i++){
+    const a=start+i*step;
+    const lx=cx+Math.cos(a)*labelR;
+    const ly=cy+Math.sin(a)*labelR;
+    const cos=Math.cos(a),sin=Math.sin(a);
+    ctx.textAlign=Math.abs(cos)<0.15?'center':cos>0?'left':'right';
+    ctx.textBaseline=Math.abs(sin)<0.15?'middle':sin>0?'top':'bottom';
+
+    const isCritical=results[i].cls==='critico';
+    const isWorst=i===minIdx;
+
+    // Area name
+    ctx.font=`${isWorst?'700':'600'} 13px Sora,sans-serif`;
+    ctx.fillStyle=isWorst?'#B91C1C':'#1E2330';
+    ctx.fillText(labels[i],lx,ly);
+
+    // Score below/above
+    const scoreOffset=sin>0.1?15:sin<-0.1?-15:0;
+    ctx.font='700 13px Sora,sans-serif';
+    ctx.fillStyle=isWorst?'#DC2626':classify(values[i]).cls==='bom'?'#059669':'#D97706';
+    ctx.fillText(values[i].toFixed(1),lx,ly+scoreOffset);
+  }
+
+  // Worst area annotation
+  const wa=results[minIdx];
+  const worstAngle=start+minIdx*step;
+  const annX=cx+Math.cos(worstAngle)*(R*0.55);
+  const annY=cy+Math.sin(worstAngle)*(R*0.55);
+  ctx.beginPath();ctx.arc(annX,annY,(wa.avg/5)*R*0.15,0,Math.PI*2);
+  ctx.fillStyle='rgba(185,28,28,0.25)';ctx.fill();
+
+  // Legend
+  const legColors=['#B91C1C','#1E2330','#374151'];
+  let legHtml='';
+  results.forEach((r,i)=>{
+    const worst=r.dimResults.reduce((a,b)=>a.avg<b.avg?a:b);
+    const isW=i===minIdx;
+    legHtml+=`
+      <div class="legend-item" style="${isW?'background:#FFF5F5;border-radius:8px;padding:12px 10px;margin:0 -10px':''}">
+        <div class="legend-dot" style="background:${isW?'#B91C1C':legColors[i]}${isW?';box-shadow:0 0 0 3px #FEE2E2':''}"></div>
+        <div>
+          <div class="legend-name" style="${isW?'color:#B91C1C':''}">${r.icone} ${r.nome}${isW?' ← maior ineficiência':''}</div>
+          <div class="legend-score">Média: ${r.avg.toFixed(1)} / 5.0</div>
+          <div class="legend-level c-${r.cls}">${r.label}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">Pior dimensão: <strong>${worst.nome}</strong> (${worst.avg.toFixed(1)})</div>
+        </div>
+      </div>
+    `;
+  });
+  document.getElementById('radarLegend').innerHTML=legHtml;
+}
+
+/* ─── ACTION PLAN ────────────────────────────────────────── */
+function renderPlan(results){
+  // Sort by avg ascending (most critical first)
+  const sorted=[...results].sort((a,b)=>a.avg-b.avg);
+  let html='';
+  sorted.forEach((r,i)=>{
+    const recs=RECS[r.id][r.cls]||[];
+    html+=`
+      <div class="plan-area-block anim" style="animation-delay:${0.1+i*0.08}s">
+        <div class="plan-area-header">
+          <div class="plan-area-icon">${r.icone}</div>
+          <div class="plan-area-info">
+            <div class="plan-area-name">${r.nome}</div>
+            <div class="plan-area-sub">Pontuação: ${r.avg.toFixed(1)} / 5.0 · ${recs.length} ação(ões) recomendada(s)</div>
+          </div>
+          <span class="plan-lvl-badge badge-${r.cls}">${r.label}</span>
+        </div>
+        <div class="plan-actions">
+    `;
+    recs.forEach((rec,ri)=>{
+      const p=rec.prioridade.toLowerCase();
+      html+=`
+        <div class="action-item">
+          <div class="action-left">
+            <div class="action-prio-dot dot-${p}"></div>
+            ${ri<recs.length-1?'<div class="action-prio-line"></div>':''}
+          </div>
+          <div class="action-content">
+            <div class="action-title">${rec.titulo}</div>
+            <div class="action-desc">${rec.descricao}</div>
+            <div class="action-meta">
+              <span class="action-tag tag-${p}">Prioridade ${rec.prioridade}</span>
+              <span class="action-dim">${rec.dim}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    html+=`</div></div>`;
+  });
+  document.getElementById('actionPlan').innerHTML=html;
+}
+
+/* ─── RESTART ────────────────────────────────────────────── */
+function restartForm(){
+  document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.area-tab').forEach(t=>t.classList.remove('done'));
+  document.getElementById('progressFill').style.width='0%';
+  document.getElementById('progressText').textContent='0 respostas preenchidas';
+  document.getElementById('progressPct').textContent='0%';
+  document.getElementById('results').style.display='none';
+  document.getElementById('warnMsg').style.display='none';
+  switchTab(0);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ─── INIT ───────────────────────────────────────────────── */
+renderForm();
+updateNav();
+</script>
+</body>
+</html>
